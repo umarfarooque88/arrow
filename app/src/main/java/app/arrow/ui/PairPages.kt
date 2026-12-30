@@ -51,19 +51,19 @@ import java.util.concurrent.Executors
         Head("Point at the code on the other computer")
         Column(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(10.dp)) {
             Words("No code there yet?", Type.title)
-            Words("Send the setup file from here to the computer’s Downloads folder and run it there once. It turns on what Arrow needs, and shows the code.", Type.body, color = colors.soft)
-            Command("Mac or Linux", "bash ~/Downloads/setup.sh"); Command("Windows", "powershell -ExecutionPolicy Bypass -File \"\$HOME\\Downloads\\setup.ps1\"")
+            Words("Send the setup file from here to the computer and run it there once. It turns on what Arrow needs, and shows the code.", Type.body, color = colors.soft)
+            Command("Mac or Linux", "bash ~/Downloads/setup.sh"); Command("Windows", "Double-click Arrow-Setup.bat")
             Rule()
             Words("On a Mac you can also do without it: turn on Remote Login in System Settings, General, Sharing. Then type its address here.", Type.body, color = colors.soft)
         }
     }
     if (sending) Ask("Which computer is it for?", "Send it with Tailscale, Quick Share, a cable or anything else that reaches the computer.", "Mac or Linux", "Windows",
-        { sending = false; context.shareSetup("setup.sh") }, { sending = false; context.shareSetup("setup.ps1") }, onClose = { sending = false })
+        { sending = false; context.shareSetup("setup.sh") }, { sending = false; context.shareSetup("Arrow-Setup.bat") }, onClose = { sending = false })
 }
 private fun android.content.Context.shareSetup(name: String) {
     val file = java.io.File(cacheDir, "shared").apply { mkdirs() }.resolve(name)
     // With this phone's public key in it, a Windows computer needs no password to pair.
-    file.writeText(assets.open(name).use { it.readBytes().decodeToString() }.let { if (name.endsWith(".ps1")) withPhoneKey(it, authorizedKeyLine(DeviceKey.pair().public, KEY_LABEL)) else it })
+    file.writeText(assets.open(name).use { it.readBytes().decodeToString() }.let { if (name.endsWith(".bat")) withPhoneKey(it, authorizedKeyLine(DeviceKey.pair().public, KEY_LABEL)) else it })
     val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", file)
     startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/octet-stream")
         .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), null))

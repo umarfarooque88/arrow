@@ -22,7 +22,7 @@ class PairingCodeTest {
     @Test fun keepsAnUnescapedPlus() = assertEquals("a+b", parsePairingCode(good.replace("ana", "a+b")).user)
     @Test fun rejectsWhatIsNotACode() = listOf("", "https://example.com", "pluggedin://pair?v=1", "arrow://other?v=1", "arrow://pair?", good + "x".repeat(2048)).forEach(::fails)
     @Test fun theWindowsSetupFileTakesThePhonesKey() {
-        val setup = java.io.File("../setup/setup.ps1").readText(); val line = "ecdsa-sha2-nistp256 AAAA arrow-phone"
+        val setup = java.io.File("../setup/Arrow-Setup.bat").readText(); val line = "ecdsa-sha2-nistp256 AAAA arrow-phone"
         assertEquals(1, Regex("(?m)^\\\$PhoneKey = 'ecdsa-sha2-nistp256 AAAA arrow-phone'\\r?$").findAll(withPhoneKey(setup, line)).count())
     }
     @Test fun rejectsBadFields() {

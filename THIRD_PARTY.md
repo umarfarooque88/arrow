@@ -20,6 +20,6 @@ Libraries and fonts in the app:
 | libvterm | MIT |
 | SLF4J | MIT |
 | Bouncy Castle | Bouncy Castle Licence (MIT) |
-| IBM Plex Mono, Manrope | SIL Open Font License |
+| IBM Plex Mono, Manrope (also, reduced and renamed, in `Arrow-Setup.bat`) | SIL Open Font License |
 
 The Windows setup installs TightVNC (GPL) and, when needed, Microsoft's OpenSSH from their own publishers through winget. Arrow doesn't contain them.

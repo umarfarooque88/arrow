@@ -22,7 +22,7 @@ case "$(uname -s)" in
         readonly CHANGES_DIR=/var/lib/arrow-setup
         ;;
     *)
-        echo "This script supports macOS and Linux. On Windows, run setup.ps1." >&2
+        echo "This script supports macOS and Linux. On Windows, open Arrow-Setup.bat." >&2
         exit 1
         ;;
 esac

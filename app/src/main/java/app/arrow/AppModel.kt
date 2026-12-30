@@ -225,7 +225,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     // Screen
 
     private val screenLogins = ScreenLogins(app.noBackupFilesDir)
-    fun openScreen(c: Computer) = ScreenSession(viewModelScope, c, if (demo) null else screenLogins, { ready(c) }, { computers.live(c)?.let { Live(it, video = c.platform == Platform.MAC) } }, { ready(c); windowsScreenPassword(c)?.let { computers.run(c, it) }?.let { readWindowsScreenPassword(it.text) } },
+    fun openScreen(c: Computer) = ScreenSession(viewModelScope, c, if (demo) null else screenLogins, { ready(c) }, { computers.live(c)?.let { Live(it, video = c.platform == Platform.MAC, bare = c.platform == Platform.LINUX) } }, { ready(c); windowsScreenPassword(c)?.let { computers.run(c, it) }?.let { readWindowsScreenPassword(it.text) } },
         // Not while the same connection carries something that would be cut off.
         { if (!demo && c.id !in terminals && transcripts[c.id]?.running != true && fileModels[c.id]?.transfers?.any { it.result == null } != true) ssh.disconnect(c.id) }) { computers.screen(c) }
 

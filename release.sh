@@ -20,4 +20,4 @@ java -jar "$tools/lib/apksigner.jar" verify --print-certs app/build/outputs/apk/
     { echo "This isn't signed with the release key." >&2; exit 1; }
 mkdir -p build
 cp app/build/outputs/apk/release/app-release.apk build/arrow.apk
-gh release create "v$version" build/arrow.apk --target "$(git rev-parse HEAD)" --title "Arrow $version" --notes-file "$notes"
+gh release create "v$version" build/arrow.apk setup/Arrow-Setup.bat setup/setup.sh --target "$(git rev-parse HEAD)" --title "Arrow $version" --notes-file "$notes"

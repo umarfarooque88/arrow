@@ -32,6 +32,14 @@ const val KEY_LABEL = "arrow-phone"
 /** Compiles Arrow's sound program in the computer's memory. Its text comes as the first line, because Windows allows only short commands. */
 val WINDOWS_SOUND = Script(Platform.WINDOWS, "Add-Type -TypeDefinition ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadLine())))\n[ArrowSound]::Run()")
 
+/**
+ * What a Linux computer plays, as 48 kHz stereo samples. Its own sound tools can record that, so Arrow brings nothing.
+ * The first works with PulseAudio and PipeWire, the second where only PipeWire's tools are there.
+ */
+val LINUX_SOUND = Script(Platform.LINUX, """export XDG_RUNTIME_DIR="${'$'}{XDG_RUNTIME_DIR:-/run/user/${'$'}(id -u)}"
+command -v parec >/dev/null && exec parec -d @DEFAULT_MONITOR@ --raw --format=s16le --rate=48000 --channels=2 --latency-msec=20
+exec pw-record -P '{ stream.capture.sink = true }' --raw --format s16 --rate 48000 --channels 2 --latency 20ms -""")
+
 fun withPhoneKey(setup: String, line: String) = setup.replaceFirst("\$PhoneKey = ''", "\$PhoneKey = '$line'")
 
 /** Adds this phone's public key to the ones the account accepts. Running it again changes nothing. */

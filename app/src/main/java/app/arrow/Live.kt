@@ -37,8 +37,8 @@ object LiveWire {
     }
 }
 
-/** A Mac's screen as [video], with its sound. From Windows only the sound. Clicks, keys and the clipboard keep going through screen sharing. */
-class Live(private val tunnel: Tunnel, val video: Boolean) {
+/** A Mac's screen as [video], with its sound. From Windows only the sound, and from Linux too, there as [bare] samples without messages. Clicks, keys and the clipboard keep going through screen sharing. */
+class Live(private val tunnel: Tunnel, val video: Boolean, private val bare: Boolean = false) {
     private val lock = Any(); private var decoder: Decoder? = null; private var surface: Surface? = null
     private val sounds = LinkedBlockingQueue<ByteArray>()
     @Volatile var muted = false
@@ -57,7 +57,7 @@ class Live(private val tunnel: Tunnel, val video: Boolean) {
         val input = DataInputStream(BufferedInputStream(tunnel.input, 256 shl 10))
         val speaker = Thread({ speak() }, "live-sound").apply { isDaemon = true; start() }
         try { while (true) {
-            val (kind, body) = LiveWire.read(input)
+            val (kind, body) = if (bare) LiveWire.SOUND to ByteArray(PIECE).also { input.readFully(it) } else LiveWire.read(input)
             when (kind) {
                 LiveWire.VIDEO -> { val p = LiveWire.picture(body); write(LiveWire.arrived(p.number)); if (p.monitor == wanted) decode(p, shown) }
                 // Sound that comes too late to be played on time is left out.
@@ -104,6 +104,7 @@ class Live(private val tunnel: Tunnel, val video: Boolean) {
         fun close() { open = false; thread.join(500); runCatching { codec.stop() }; codec.release() }
     }
 
+    private companion object { /** A hundredth of a second. */ const val PIECE = 48_000 * 4 / 100 }
     private fun speak() {
         val format = AudioFormat.Builder().setSampleRate(48_000).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()
         val track = try { AudioTrack.Builder().setAudioFormat(format).setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)

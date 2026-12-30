@@ -120,7 +120,8 @@ class ScreenTest {
             o.writeInt(0); i.read(); o.writeShort(2); o.writeShort(1); o.write(ByteArray(16)); o.writeInt(3); o.writeBytes("box")
             i.readFully(ByteArray(20)); i.readFully(ByteArray(4 + 8 * 4)); i.readFully(ByteArray(10)); clicks.write(ByteArray(6).also { i.readFully(it) })
             o.write(0); o.write(0); o.writeShort(1); for (n in intArrayOf(0, 0, 2, 1)) o.writeShort(n); o.writeInt(0); o.write(b(0, 0, 255, 0, 255, 0, 0, 0))
-            i.readFully(ByteArray(10)); o.write(0); o.write(0); o.writeShort(1); for (n in intArrayOf(0, 0, 1, 1)) o.writeShort(n); o.writeInt(1); o.writeShort(1); o.writeShort(0); o.flush(); i.readFully(ByteArray(10))
+            i.readFully(ByteArray(10)); o.write(0); o.write(0); o.writeShort(1); for (n in intArrayOf(0, 0, 1, 1)) o.writeShort(n); o.writeInt(1); o.writeShort(1); o.writeShort(0); o.flush()
+            val next = ByteArray(20); i.readFully(next); assertEquals(listOf(3, 1, 3, 1), listOf(next[0], next[1], next[10], next[11]).map { it.toInt() }) // One to start on now, and one to wait there.
         }
         assertEquals(listOf(0xFF0000FF.toInt(), 0xFF0000FF.toInt()), picture!!.pixels.toList()); assertEquals(listOf(listOf(0, 0, 1, 1)), changes); assertArrayEquals(b(5, 1, 0, 1, 0, 0), clicks.toByteArray())
     }
@@ -158,7 +159,13 @@ class ScreenTest {
         }
         assertTrue("$end", end is EOFException); assertEquals(0x80010203.toInt(), cursor!!.pixels.single()); assertArrayEquals(b(3, 0, 0, 1, 0, 0, 0, 1, 0, 1), asked)
     }
-    @Test fun readsTheScreenPasswordOfWindows() { // Made by setup.ps1's own Protect-VncPassword.
+    /** Linux sends bare samples. When its sound tool stops, that must end the sound and not play what is left over. */
+    @Test fun endsWhenLinuxStopsSendingSound() {
+        var closed = false; val sent = java.io.ByteArrayOutputStream()
+        val live = Live(Tunnel(ByteArrayInputStream(ByteArray(1920 * 3 + 5)), sent) { closed = true }, video = false, bare = true).apply { muted = true }
+        assertThrows(java.io.EOFException::class.java) { live.run {} }; live.close(); assertTrue(closed); assertEquals(0, sent.size())
+    }
+    @Test fun readsTheScreenPasswordOfWindows() { // Made by Arrow-Setup.bat's own Protect-VncPassword.
         assertEquals("abc23+xy", String(readWindowsScreenPassword("arrow:D2-96-C5-8C-1F-19-FB-81\r\n")!!))
         for (bad in listOf("", "arrow:", "arrow:D2-96", "D2-96-C5-8C-1F-19-FB-81")) assertNull(readWindowsScreenPassword(bad))
     }

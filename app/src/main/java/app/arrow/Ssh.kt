@@ -239,10 +239,9 @@ class SshComputers(private val windowsSound: () -> ByteArray, private val keys: 
     }
 
     override suspend fun live(computer: Computer): Tunnel? {
-        if (computer.platform == Platform.LINUX) return null
         val session = client(computer).startSession(); val windows = computer.platform == Platform.WINDOWS
         // On a Mac the program listens only on a file in the owner's own folder, which this connects to.
-        val command = try { session.exec(if (windows) WINDOWS_SOUND.line else "exec nc -U \"\$HOME/Library/Application Support/Arrow/socket\" 2>/dev/null").also { if (windows) { it.outputStream.write(Base64.getEncoder().encode(windowsSound()) + 10); it.outputStream.flush() } } } catch (e: IOException) { session.close(); throw e }
+        val command = try { session.exec(if (windows) WINDOWS_SOUND.line else if (computer.platform == Platform.LINUX) LINUX_SOUND.line else "exec nc -U \"\$HOME/Library/Application Support/Arrow/socket\" 2>/dev/null").also { if (windows) { it.outputStream.write(Base64.getEncoder().encode(windowsSound()) + 10); it.outputStream.flush() } } } catch (e: IOException) { session.close(); throw e }
         return Tunnel(command.inputStream, command.outputStream) { runCatching { session.close() } }
     }
 

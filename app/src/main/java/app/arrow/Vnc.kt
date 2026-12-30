@@ -129,7 +129,7 @@ class VncEngine(private val tunnel: Tunnel, private val photo: (ByteArray, Pictu
             if (!fresh || quiet % 2 == 0) write(request(!fresh)) } } catch (_: InterruptedException) {} catch (_: IOException) {} }
 
     private fun update(events: ScreenEvents) {
-        reading = true; updates++
+        reading = true; updates++; val began = System.nanoTime()
         // Asking for the next one while this one arrives saves a trip. A Mac can forget it, so it asks again below.
         val asked = !whole && !fresh; if (asked) write(request(true))
         val before = picture; val changed = ArrayList<IntArray>()
@@ -147,7 +147,10 @@ class VncEngine(private val tunnel: Tunnel, private val photo: (ByteArray, Pictu
         photosDone()
         if (picture !== before) { whole = true; changed.clear() }
         // Until something has been drawn, asking for changes only could wait for a change that never comes.
-        if (isMac || whole || !asked) write(request(!whole && (!fresh || changed.isNotEmpty())))
+        // The first one starts the next picture. This one waits there meanwhile, so that the one after it starts without a trip.
+        // On a slow connection that would only make pictures queue up, and come later.
+        val quick = System.nanoTime() - began < 40_000_000
+        if (isMac || whole || !asked || quick) write(request(!whole && (!fresh || changed.isNotEmpty())))
         whole = false; reading = false
         if (fresh && (changed.isNotEmpty() || picture !== before)) { fresh = false; events.resized(picture) } else if (changed.isNotEmpty()) events.changed(changed)
     }

@@ -288,7 +288,7 @@ private fun Modifier.desk(session: ScreenSession, view: Viewport, shortcuts: Des
                     Item("Gestures", icon = "activity") { panel = Panel.GESTURES }; Item("Clipboard", icon = "clipboard") { panel = Panel.CLIPBOARD }; if (session.monitors.size > 1) Item(if (session.shown < 0) "Show one monitor" else "Show all monitors", icon = "screen") { view.reset(); session.show(if (session.shown < 0) 0 else -1); panel = Panel.NONE }
                     if (session.live != null) OnOff("Sound", !session.muted) { session.mute(!it) }
                     else if (computer.platform == Platform.MAC) Item("Get sound and smoother video", when (session.liveProblem) { "permission" -> "Allow Arrow Helper under Screen & System Audio Recording on the Mac"; else -> "Run the newest setup file on the Mac" })
-                    else if (computer.platform == Platform.WINDOWS && session.liveProblem != null) Item("No sound", "This computer didn’t let Arrow listen to what it plays")
+                    else if (computer.platform != Platform.MAC && session.liveProblem != null) Item("No sound", if (computer.platform == Platform.LINUX) "Install pulseaudio-utils on this computer" else "This computer didn’t let Arrow listen to what it plays")
                     Item("Close the screen", icon = "close", onClick = model::back)
                 }
                 Panel.SHORTCUTS -> listOf("Desktop on the left" to shortcuts.left, "Desktop on the right" to shortcuts.right, shortcuts.overview.name to shortcuts.overview, shortcuts.windows.name to shortcuts.windows, shortcuts.search.name to shortcuts.search, shortcuts.switch.name to shortcuts.switch)

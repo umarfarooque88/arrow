@@ -23,15 +23,15 @@ Arrow needs Android 11 or newer, because from that version a key in the phone's 
 
 ## Set up a computer
 
-The setup file lists every change before it makes any, and ends with a QR code to scan with Arrow.
+Send the setup file from the app, or download it from the [latest release](https://github.com/umarfarooque88/arrow/releases/latest). It lists every change before it makes any, and ends with a QR code to scan with Arrow. If Windows says it protected your PC, that is because the file was downloaded: choose **More info**, then **Run anyway**.
 
 | Computer | Run |
 |---|---|
 | Mac | `bash setup.sh` |
 | Linux with systemd | `bash setup.sh` |
-| Windows 10 or 11 | `powershell -ExecutionPolicy Bypass -File setup.ps1` |
+| Windows 10 or 11 | double-click `Arrow-Setup.bat` |
 
-It turns on SSH, and screen sharing where the system has it. On Windows Home it installs TightVNC. On a Mac it can add Arrow Helper, a small program built on the Mac itself, for video and sound. It never opens a firewall port for screen sharing. To take it all back, run it again with `--undo` (Mac, Linux) or `-Undo` (Windows).
+It turns on SSH, and screen sharing where the system has it. On Windows Home it installs TightVNC. On a Mac it can add Arrow Helper, a small program built on the Mac itself, for video and sound. It never opens a firewall port for screen sharing. To take it all back, run it again with `--undo` (Mac, Linux) or `Arrow-Setup.bat -Undo` (Windows).
 
 What works for the screen today:
 
@@ -39,8 +39,8 @@ What works for the screen today:
 |---|---|---|
 | Mac | yes | yes, with Arrow Helper |
 | Windows Home | yes, through TightVNC | yes, nothing to install |
-| Windows Pro | not yet: Remote Desktop is planned. `setup.ps1 -Screen Vnc` uses TightVNC instead | yes, with TightVNC |
-| Linux | VNC servers only, little tested. GNOME's Remote Desktop is planned | not yet |
+| Windows Pro | not yet: Remote Desktop is planned. `Arrow-Setup.bat -Screen Vnc` uses TightVNC instead | yes, with TightVNC |
+| Linux | VNC servers only, little tested. GNOME's Remote Desktop is planned | yes, with PulseAudio or PipeWire, while a screen is open |
 
 ## How it is protected
 
@@ -69,7 +69,7 @@ It talks to your computers, and to GitHub: about once a day, and every few minut
 | Out of reach, for one computer | Wake it, and check Tailscale there. |
 | Needs pairing again | The computer no longer accepts the phone's key. Run the setup file and scan again. |
 | Identity changed | Did you reinstall the computer? Then pair again. If not, don't connect. |
-| Windows Update can't install OpenSSH | `setup.ps1` then installs Microsoft's own package through winget. |
+| Windows Update can't install OpenSSH | `Arrow-Setup.bat` then installs Microsoft's own package through winget. |
 | No sound from a Mac | Allow Arrow Helper under Privacy & Security, Screen & System Audio Recording. |
 | No notifications | Tap **Notifications** at the bottom of the first page. Some phones also put apps to sleep: set Arrow's battery use to Unrestricted. |
 
