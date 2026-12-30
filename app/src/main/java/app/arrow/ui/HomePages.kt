@@ -87,7 +87,7 @@ fun statusWords(status: Status?): String = when (status) {
     { model.offers = false }, model::update, onClose = { model.offers = false })
 
 @Composable private fun UpdateNote(model: AppModel) {
-    val new = model.release ?: return; val at = model.updating
+    val at = model.updating; val new = model.release ?: return Item("Arrow ${model.version}", model.updateNote ?: "Check for updates", trailing = "restart") { model.checkForUpdate() }
     Item(if (at is Updating.Loading) "Downloading Arrow ${new.version}" else "Update to Arrow ${new.version}", when (at) { is Updating.Loading -> "${(at.part * 100).toInt()}%"; is Updating.Ready -> "Ready to install"; else -> null }, trailing = "arrow-right") { model.update() }
 }
 

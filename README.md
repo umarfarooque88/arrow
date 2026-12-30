@@ -59,7 +59,7 @@ What works for the screen today:
 
 ### What Arrow sends, and to whom
 
-It talks to your computers, and to GitHub: about once a day, and at most once an hour while you use it, it asks for the newest version. That request says nothing about you or your computers, but GitHub sees your IP address, as with any website.
+It talks to your computers, and to GitHub: about once a day, and when you open it, it asks for the newest version. That request says nothing about you or your computers, but GitHub sees your IP address, as with any website.
 
 ## When something doesn't work
 
