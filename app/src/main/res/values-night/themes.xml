@@ -1,0 +1,3 @@
+<resources>
+    <style name="Arrow" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">@color/ground</item></style>
+</resources>
