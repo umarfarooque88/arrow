@@ -85,6 +85,21 @@ class ScreenTest {
         for (hostile in listOf(BigInteger.ZERO, BigInteger.ONE, prime - BigInteger.ONE, prime)) assertThrows(ScreenProblem::class.java) { VncLogin.mac(b(0, 2), wide(prime), wide(hostile), "ana", "x".toCharArray()) }
         assertThrows(ScreenProblem::class.java) { VncLogin.mac(b(0, 2), wide(prime), wide(BigInteger.valueOf(7)), "a".repeat(64), "x".toCharArray()) }
     }
+    @Test fun readsEveryKindOfTightRectangle() {
+        val red = 0xFFFF0000.toInt(); val blue = 0xFF0000FF.toInt(); val tight = Tight(); val z = Deflater()
+        fun zipped(vararg v: Int): ByteArray { z.setInput(b(*v)); val out = ByteArray(200); val n = z.deflate(out, 0, 200, Deflater.SYNC_FLUSH); return byteArrayOf(n.toByte()) + out.copyOf(n) }
+        fun draw(w: Int, h: Int, body: ByteArray, by: Tight = tight) = Picture(w, h).also { by.decode(DataInputStream(body.inputStream()), it, 0, 0, w, h) { jpeg, p, _, _, _, _ -> p.pixels.fill(jpeg.size) } }.pixels.toList()
+        assertEquals(List(4) { red }, draw(2, 2, b(0x80, 255, 0, 0)))
+        assertEquals(List(4) { 200 }, draw(2, 2, b(0x90, 0xC8, 1) + ByteArray(200)))
+        assertEquals(listOf(red, blue), draw(2, 1, b(0, 255, 0, 0, 0, 0, 255)))
+        assertEquals(listOf(red, blue, blue, red), draw(4, 1, b(0x40, 1, 1, 255, 0, 0, 0, 0, 255, 0x60)))
+        assertEquals(listOf(red, blue, white), draw(3, 1, b(0x40, 1, 2, 255, 0, 0, 0, 0, 255, 255, 255, 255, 0, 1, 2)))
+        // The stream goes on from one rectangle to the next.
+        repeat(3) { assertEquals(List(6) { if (it % 2 == 0) red else blue }, draw(6, 1, b(0) + zipped(255, 0, 0, 0, 0, 255, 255, 0, 0, 0, 0, 255, 255, 0, 0, 0, 0, 255))) }
+        assertEquals(List(4) { 0xFF0A141E.toInt() }, draw(2, 2, b(0x40, 2) + zipped(10, 20, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0)))
+        for (bad in listOf(b(0xA0), b(0x40, 3), b(0x40, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3))) assertThrows(ScreenProblem::class.java) { draw(3, 1, bad, Tight()) }
+        assertThrows(ScreenProblem::class.java) { draw(6, 1, b(0, 4, 1, 2, 3, 4), Tight()) }
+    }
     @Test fun answersAClassicChallenge() = assertEquals("b866924125c8eebb9debc1db61c538e2", VncLogin.classic(ByteArray(16) { it.toByte() }, "password, but longer".toCharArray()).joinToString("") { "%02x".format(it) })
     @Test fun clipboardSurvivesTheTrip() {
         val sent = MacClipboard.content("Ferry 09:40 ⛴"); val size = java.nio.ByteBuffer.wrap(sent).getInt(8); assertEquals("Ferry 09:40 ⛴", MacClipboard.read(sent.copyOfRange(16, sent.size), size))
@@ -92,9 +107,9 @@ class ScreenTest {
     }
 
     /** Plays the computer's part with pipes. [offer] is the kind of login. */
-    private fun talk(offer: Int, user: String, password: String, version: String = "003.008", seen: (ScreenEvents) -> ScreenEvents = { it }, first: DeskInput = DeskInput.Pointer(1, 0, 1), made: (ScreenEngine) -> Unit = {}, computer: (DataInputStream, DataOutputStream) -> Unit): Triple<Picture?, MutableList<List<Int>>, Throwable?> {
+    private fun talk(offer: Int, user: String, password: String, version: String = "003.008", seen: (ScreenEvents) -> ScreenEvents = { it }, first: DeskInput = DeskInput.Pointer(1, 0, 1), made: (ScreenEngine) -> Unit = {}, patience: Int = 8, computer: (DataInputStream, DataOutputStream) -> Unit): Triple<Picture?, MutableList<List<Int>>, Throwable?> {
         val toPhone = PipedOutputStream(); val phoneIn = PipedInputStream(toPhone, 65536); val fromPhone = PipedOutputStream(); val computerIn = PipedInputStream(fromPhone, 65536)
-        var picture: Picture? = null; val changes = mutableListOf<List<Int>>(); val engine = VncEngine(Tunnel(phoneIn, fromPhone) {}).also(made)
+        var picture: Picture? = null; val changes = mutableListOf<List<Int>>(); val engine = VncEngine(Tunnel(phoneIn, fromPhone) {}, patience = patience).also(made)
         val server = Thread { try { val i = DataInputStream(computerIn); val o = DataOutputStream(toPhone); o.writeBytes("RFB $version\n"); i.readFully(ByteArray(12)); o.write(b(1, offer)); if (i.read() == offer) computer(i, o) } catch (_: IOException) {} finally { toPhone.close() } }.apply { start() }
         val end = runCatching { engine.run(user, password.toCharArray(), seen(object : ScreenEvents { override fun resized(p: Picture) { picture = p }; override fun changed(places: List<IntArray>) { places.forEach { changes += it.toList() } }; override fun clipboard(text: String) {} })) { engine.send(listOf(first)) } }.exceptionOrNull()
         server.join(5000); return Triple(picture, changes, end)
@@ -103,11 +118,24 @@ class ScreenTest {
         val clicks = ByteArrayOutputStream()
         val (picture, changes, _) = talk(1, "", "") { i, o ->
             o.writeInt(0); i.read(); o.writeShort(2); o.writeShort(1); o.write(ByteArray(16)); o.writeInt(3); o.writeBytes("box")
-            i.readFully(ByteArray(20)); i.readFully(ByteArray(4 + 6 * 4)); i.readFully(ByteArray(10)); clicks.write(ByteArray(6).also { i.readFully(it) })
+            i.readFully(ByteArray(20)); i.readFully(ByteArray(4 + 8 * 4)); i.readFully(ByteArray(10)); clicks.write(ByteArray(6).also { i.readFully(it) })
             o.write(0); o.write(0); o.writeShort(1); for (n in intArrayOf(0, 0, 2, 1)) o.writeShort(n); o.writeInt(0); o.write(b(0, 0, 255, 0, 255, 0, 0, 0))
             i.readFully(ByteArray(10)); o.write(0); o.write(0); o.writeShort(1); for (n in intArrayOf(0, 0, 1, 1)) o.writeShort(n); o.writeInt(1); o.writeShort(1); o.writeShort(0); o.flush(); i.readFully(ByteArray(10))
         }
         assertEquals(listOf(0xFF0000FF.toInt(), 0xFF0000FF.toInt()), picture!!.pixels.toList()); assertEquals(listOf(listOf(0, 0, 1, 1)), changes); assertArrayEquals(b(5, 1, 0, 1, 0, 0), clicks.toByteArray())
+    }
+    @Test fun asksAgainForAFirstPictureThatNeverComes() {
+        val asked = mutableListOf<Int>()
+        val (picture, _, end) = talk(1, "", "", patience = 3) { i, o ->
+            o.writeInt(0); i.read(); o.writeShort(2); o.writeShort(1); o.write(ByteArray(16)); o.writeInt(0); o.flush()
+            i.readFully(ByteArray(20)); i.readFully(ByteArray(4 + 8 * 4)); i.readFully(ByteArray(10)); i.readFully(ByteArray(6))
+            val again = ByteArray(10); i.readFully(again); asked += again[1].toInt(); Thread.sleep(3000)
+        }
+        // All of it, because a still screen has no changes to send.
+        assertEquals(listOf(0), asked); assertNull(picture); assertTrue("$end", end is NoPicture && end.answered)
+    }
+    @Test fun givesUpOnALoginThatIsNeverAnswered() {
+        val (_, _, end) = talk(2, "", "secret", made = { it.loginPatience = 1 }) { _, _ -> Thread.sleep(2000) }; assertTrue("$end", end is NoPicture && !end.answered)
     }
     @Test fun aWrongPasswordIsSaidAsSuch() {
         val (_, _, end) = talk(2, "", "nope") { i, o -> o.write(ByteArray(16)); i.readFully(ByteArray(16)); o.writeInt(1); o.flush() }; assertTrue(end is ScreenProblem && end.wrongLogin)
@@ -141,16 +169,6 @@ class ScreenTest {
         assertArrayEquals(b(1, 7, 255, 255, 246, 0, 0, 0, 0, 0, 0, 0, 10, 0), LiveWire.show(7, Monitor(-2560, 0, 2560, 1440, false), 2560))
         assertThrows(IOException::class.java) { LiveWire.read(DataInputStream(ByteArrayInputStream(b(1, 127, 0, 0, 0)))) }
         assertThrows(IOException::class.java) { LiveWire.picture(body.copyOf(15)) }; assertThrows(IOException::class.java) { LiveWire.picture(b(7, 1, 1) + ByteArray(20)) }
-    }
-    @Test fun clicksOnAShrunkPictureLandInFullSizePixels() {
-        var click = byteArrayOf(); var engine: ScreenEngine? = null
-        talk(1, "", "", "003.889", { real -> object : ScreenEvents by real { override fun resized(p: Picture) { real.resized(p); if (p.width == 2) engine!!.send(listOf(DeskInput.Pointer(1, 1, 1))) } } }, DeskInput.Show(0, 0, 4, 4, true), { engine = it }) { i, o ->
-            fun rect(w: Int, h: Int, kind: Int) { for (n in intArrayOf(0, 0, w, h)) o.writeShort(n); o.writeInt(kind) }
-            o.writeInt(0); i.read(); o.writeShort(4); o.writeShort(4); o.write(ByteArray(16)); o.writeInt(0); i.readFully(ByteArray(74 + 20 + 4 + 8 * 4 + 10))
-            assertArrayEquals(b(8, 0, 0x3F, 0xE0, 0, 0, 0, 0, 0, 0), ByteArray(10).also { i.readFully(it) }); i.readFully(ByteArray(10))
-            o.write(b(0, 0, 0, 2)); rect(2, 2, -223); rect(2, 2, 0); o.write(ByteArray(16)); o.flush(); i.readFully(ByteArray(10)); click = ByteArray(6).also { i.readFully(it) }
-        }
-        assertArrayEquals(b(5, 1, 0, 2, 0, 2), click)
     }
     @Test fun placesTheMonitorsOfAMac() {
         // The second one stands left of the main one and reaches higher.

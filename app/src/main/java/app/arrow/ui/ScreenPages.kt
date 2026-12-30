@@ -80,7 +80,9 @@ private enum class Panel { NONE, KEYBOARD, MENU, CLIPBOARD, GESTURES, SHORTCUTS 
         onDispose { if (android.os.Build.VERSION.SDK_INT >= 33) activity?.setRecentsScreenshotEnabled(true); clipboard.removePrimaryClipChangedListener(ours); session.close(); activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
     }
     when (val state = session.state) {
-        ScreenSession.State.Connecting -> Page(computer.name, model::back) { Waiting("Opening the screen of ${computer.name}", Modifier.padding(20.dp)) }
+        ScreenSession.State.Connecting -> Page(computer.name, model::back) {
+            var long by remember { mutableStateOf(false) }; LaunchedEffect(Unit) { kotlinx.coroutines.delay(6000); long = true }
+            Waiting(if (long && computer.platform == Platform.MAC) "${computer.name} is starting its screen sharing. This can take a minute." else "Opening the screen of ${computer.name}", Modifier.padding(20.dp)) }
         is ScreenSession.State.NeedsLogin -> ScreenLogin(model, session, state.problem)
         ScreenSession.State.Off -> NoScreenPage(model, session)
         is ScreenSession.State.Failed -> Page(computer.name, model::back, keys = { Key("Try again", { session.start() }, Modifier.fillMaxWidth(), filled = true) }) { Head("The screen isn’t available", state.why) }

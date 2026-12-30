@@ -55,7 +55,7 @@ sealed interface DeskInput {
     data class Key(val key: DeskKey, val down: Boolean) : DeskInput
     data class Clipboard(val text: String) : DeskInput
     /** Only this part of the picture is looked at, so only this part needs to travel. */
-    data class Show(val x: Int, val y: Int, val width: Int, val height: Int, /** It has more pixels than a phone can show. */ val halve: Boolean = false) : DeskInput
+    data class Show(val x: Int, val y: Int, val width: Int, val height: Int) : DeskInput
 }
 
 /** What an engine tells the screen. Called on the engine's own thread. */
@@ -85,6 +85,10 @@ interface ScreenEngine {
     fun run(user: String, password: CharArray, events: ScreenEvents, connected: () -> Unit)
     fun send(input: List<DeskInput>)
     fun close()
+    /** How long to wait for a first picture, in steps of 0.7 seconds. */
+    var patience: Int get() = 8; set(_) {}
+    /** The same for the login. */
+    var loginPatience: Int get() = 28; set(_) {}
 }
 
 /** What travels from the phone. Pointer moves that waited behind each other become one. */
@@ -132,7 +136,7 @@ class ScreenLogins(private val folder: File) {
 }
 
 /** One open screen. It ends when its page closes. [open] runs off the main thread, after [ready]. */
-class ScreenSession(private val scope: CoroutineScope, val computer: Computer, private val logins: ScreenLogins?, private val ready: suspend () -> Unit, private val openLive: suspend () -> Live? = { null }, /** The password that the setup file chose, which the computer itself can tell. */ private val ask: suspend () -> CharArray? = { null }, private val open: suspend () -> ScreenEngine) : ScreenEvents {
+class ScreenSession(private val scope: CoroutineScope, val computer: Computer, private val logins: ScreenLogins?, private val ready: suspend () -> Unit, private val openLive: suspend () -> Live? = { null }, /** The password that the setup file chose, which the computer itself can tell. */ private val ask: suspend () -> CharArray? = { null }, /** Ends the connection to the computer, so that the next one starts from nothing. */ private val drop: () -> Unit = {}, private val open: suspend () -> ScreenEngine) : ScreenEvents {
     sealed interface State { data object Connecting : State; data class NeedsLogin(val problem: String?) : State; data object Open : State; data object Off : State; data class Failed(val why: String) : State }
     var state by mutableStateOf<State>(State.Connecting); private set
     var picture by mutableStateOf<Picture?>(null); private set
@@ -178,9 +182,10 @@ class ScreenSession(private val scope: CoroutineScope, val computer: Computer, p
         job?.cancel(); state = State.Connecting; login = user to password
         job = scope.launch {
             try {
-                ready()
+                for (attempt in 1..3) try { ready()
                 withContext(Dispatchers.IO) {
-                    val engine = open()
+                    // A Mac either sends it at once, or not at all on this connection.
+                    val engine = open().apply { if (computer.platform == Platform.MAC) { loginPatience = 100; if (attempt < 3) patience = 2 } }
                     // Closing talks to the computer, so it happens here and never on the main thread.
                     try { runInterruptible { engine.run(user, password, this@ScreenSession) {
                         // Not being able to save is no reason to end a screen that works. It only asks again next time.
@@ -189,6 +194,13 @@ class ScreenSession(private val scope: CoroutineScope, val computer: Computer, p
                         this@launch.launch(Dispatchers.IO) { runInterruptible { forward(engine) } }
                         this@launch.launch(Dispatchers.IO) { watch() }
                     } } } finally { engine.close() }
+                }; break
+                } catch (e: NoPicture) {
+                    ensureActive(); coroutineContext.cancelChildren(); state = State.Connecting
+                    if (!e.answered) throw ScreenProblem(if (computer.platform == Platform.MAC) "The screen sharing of ${computer.name} doesn’t answer. After a crash, macOS keeps it off for up to 20 minutes. To use it now, turn Screen Sharing off and on in the Mac’s settings, under General, Sharing."
+                        else "The screen sharing of ${computer.name} doesn’t answer. Restarting that computer usually helps.")
+                    if (attempt == 3) throw ScreenProblem("${computer.name} sends no picture. Its display may be asleep. Move its mouse, then try again.")
+                    if (attempt == 2) drop()
                 }
                 state = State.Failed("The screen was closed on ${computer.name}.")
             } catch (e: CancellationException) { throw e
@@ -243,7 +255,7 @@ class ScreenSession(private val scope: CoroutineScope, val computer: Computer, p
         val k = p.width / places.maxOf { it.right }; return Rect(m.left * k, m.top * k, m.right * k, m.bottom * k).intersect(whole)
     }
     private fun look() { picture?.let { val a = area(it).let { all -> if (isLive()) Rect(all.topLeft, androidx.compose.ui.geometry.Size(1f, 1f)) else all } // The video brings the rest.
-        send(DeskInput.Show(a.left.toInt(), a.top.toInt(), a.width.toInt(), a.height.toInt(), (places(monitors).let { all -> all.getOrNull(shown)?.width ?: all.maxOfOrNull { m -> m.right } } ?: 0f) > 2600)) } }
+        send(DeskInput.Show(a.left.toInt(), a.top.toInt(), a.width.toInt(), a.height.toInt())) } }
     fun show(monitor: Int) { shown = monitor; picture?.let { pointer = area(it).center }; look() }
     override fun cursor(shape: Cursor) { cursor = Shape(shape, Bitmap.createBitmap(shape.pixels, shape.width, shape.height, Bitmap.Config.ARGB_8888)) }
 

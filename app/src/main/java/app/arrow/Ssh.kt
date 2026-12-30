@@ -235,7 +235,7 @@ class SshComputers(private val windowsSound: () -> ByteArray, private val keys: 
         val client = client(computer)
         val direct = try { client.newDirectConnection(if (computer.platform == Platform.WINDOWS) "127.0.0.1" else "localhost", method.port) } catch (e: net.schmizz.sshj.connection.channel.OpenFailException) {
             throw if (e.reason == net.schmizz.sshj.connection.channel.OpenFailException.Reason.ADMINISTRATIVELY_PROHIBITED) ScreenProblem("The SSH server on ${computer.name} doesn’t allow tunnels. AllowTcpForwarding is off there.") else NoScreen() }
-        return VncEngine(Tunnel(direct.inputStream, direct.outputStream) { runCatching { direct.close() } }) { if (computer.platform == Platform.MAC) macMonitors(Ssh.run(client, MAC_MONITORS, null).text) else emptyList() }
+        return VncEngine(Tunnel(direct.inputStream, direct.outputStream) { Thread { runCatching { direct.close() } }.start() }) { if (computer.platform == Platform.MAC) macMonitors(Ssh.run(client, MAC_MONITORS, null).text) else emptyList() }
     }
 
     override suspend fun live(computer: Computer): Tunnel? {
