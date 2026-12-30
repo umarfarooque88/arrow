@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
@@ -41,13 +43,16 @@ import androidx.compose.ui.unit.sp
 import app.arrow.R
 
 class Colors(val ground: Color, val level: Color, val line: Color, val edge: Color, val soft: Color, val ink: Color, val onInk: Color)
-private val Light = Colors(Color(0xFFFBFCFF), Color(0xFFCFDAFA), Color(0xFFDDE3F2), Color(0xFF7789C3), Color(0xFF4E6099), Color(0xFF202D8F), Color(0xFFFBFCFF))
+private val Light = Colors(Color(0xFFFCFCFC), Color(0xFFDEDEE1), Color(0xFFE6E6E8), Color(0xFF85878E), Color(0xFF55575E), Color(0xFF0A0A0B), Color(0xFFFCFCFC))
 private val Dark = Colors(Color(0xFF0A0A0B), Color(0xFF2A2B2F), Color(0xFF1F2023), Color(0xFF6B6E76), Color(0xFFA3A6AE), Color(0xFFECEDF0), Color(0xFF0A0A0B))
 private val LocalColors = staticCompositionLocalOf { Light }
 val colors: Colors @Composable @ReadOnlyComposable get() = LocalColors.current
 
-@Composable fun ArrowTheme(content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalColors provides if (isSystemInDarkTheme()) Dark else Light, content = content)
+@Composable fun ArrowTheme(content: @Composable () -> Unit) {
+    val c = if (isSystemInDarkTheme()) Dark else Light
+    // Selected text is blue unless told otherwise.
+    CompositionLocalProvider(LocalColors provides c, LocalTextSelectionColors provides TextSelectionColors(c.ink, c.ink.copy(alpha = 0.25f)), content = content)
+}
 
 private fun manrope(weight: FontWeight) = Font(R.font.manrope, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
 private val Words = FontFamily(manrope(FontWeight.Normal), manrope(FontWeight.Medium), manrope(FontWeight.SemiBold))

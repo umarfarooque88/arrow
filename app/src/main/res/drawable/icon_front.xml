@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- A screen, and the pointer reaching into it. The gap is part of the shape, so it stays when Android tints the icon. -->
+    <group android:translateX="1" android:translateY="-2">
+        <path android:pathData="M74 52.85L54.34 43.22A5.32 5.32 0 0 0 46.84 49.31L52.11 70H33a7 7 0 0 1-7-7V40a7 7 0 0 1 7-7h34a7 7 0 0 1 7 7z" android:fillColor="#fcfcfc" />
+        <path android:pathData="M52 48L59.98 79.35 66.44 66.81 79.55 61.49z" android:fillColor="#fcfcfc" android:strokeColor="#fcfcfc" android:strokeWidth="2.3" android:strokeLineJoin="round" />
+    </group>
+</vector>

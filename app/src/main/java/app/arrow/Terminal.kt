@@ -210,6 +210,6 @@ class OutputFilter {
 /** Program colours that stay readable on Arrow's light and dark ground. */
 object Palette {
     private fun of(vararg hex: String) = IntArray(16) { parseColor("#" + hex[it]) }
-    val light = of("202d8f", "a8324a", "2b6b45", "7d5a10", "2f49c4", "7a3a96", "1f6a80", "4e6099", "4e6099", "c23b56", "2f7a4e", "8f6714", "3d5ae0", "9046b0", "247c95", "0b1127")
+    val light = of("0a0a0b", "a8324a", "2b6b45", "7d5a10", "2f49c4", "7a3a96", "1f6a80", "55575e", "55575e", "c23b56", "2f7a4e", "8f6714", "3d5ae0", "9046b0", "247c95", "000000")
     val dark = of("2a2b2f", "f08fa0", "8fd3a5", "e3c27a", "93a9f5", "d0a2e8", "86cde0", "ecedf0", "7c7f87", "ffb0bd", "abe6bd", "f2d89c", "b3c3ff", "e2bff5", "a6e2f0", "ffffff")
 }

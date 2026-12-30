@@ -115,7 +115,7 @@ class DemoFiles : FileStore {
     }
     private fun picture(): ByteArray {
         val image = android.graphics.Bitmap.createBitmap(640, 480, android.graphics.Bitmap.Config.ARGB_8888); val canvas = android.graphics.Canvas(image); val paint = android.graphics.Paint(1)
-        canvas.drawColor(0xFFCFDAFA.toInt()); paint.color = 0xFF7789C3.toInt()
+        canvas.drawColor(0xFFDEDEE1.toInt()); paint.color = 0xFF85878E.toInt()
         for ((x, y) in listOf(180f to 250f, 330f to 200f, 460f to 290f)) canvas.drawOval(x - 80, y - 55, x + 80, y + 55, paint)
         return java.io.ByteArrayOutputStream().also { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
     }
@@ -146,16 +146,16 @@ class DemoScreen : ScreenEngine {
     private val picture = Picture(2880, 900); private val inputs = java.util.concurrent.LinkedBlockingQueue<DeskInput>()
     private fun box(x: Int, y: Int, w: Int, h: Int, color: Long) { for (row in maxOf(0, y) until minOf(900, y + h)) picture.pixels.fill(color.toInt(), row * 2880 + maxOf(0, x), row * 2880 + minOf(2880, x + w)) }
     override fun run(user: String, password: CharArray, events: ScreenEvents, connected: () -> Unit) {
-        box(0, 0, 1440, 900, 0xFFA9BCEB); box(0, 0, 1440, 26, 0xFFE8EDFB); box(120, 90, 1200, 700, 0xFFFBFCFF); box(120, 90, 1200, 44, 0xFFDDE3F2)
-        for (day in 0..6) { box(120 + day * 171, 134, 1, 656, 0xFFDDE3F2); box(140 + day * 171, 150, 60, 10, 0xFF4E6099); box(128 + day * 171, 190 + (day * 97) % 260, 154, 70 + (day * 53) % 120, if (day % 2 == 0) 0xFFCFDAFA else 0xFF7789C3) }
-        for (hour in 1..10) box(120, 134 + hour * 60, 1200, 1, 0xFFDDE3F2)
+        box(0, 0, 1440, 900, 0xFFC4C5CA); box(0, 0, 1440, 26, 0xFFEFEFF1); box(120, 90, 1200, 700, 0xFFFCFCFC); box(120, 90, 1200, 44, 0xFFE4E4E7)
+        for (day in 0..6) { box(120 + day * 171, 134, 1, 656, 0xFFE4E4E7); box(140 + day * 171, 150, 60, 10, 0xFF55575E); box(128 + day * 171, 190 + (day * 97) % 260, 154, 70 + (day * 53) % 120, if (day % 2 == 0) 0xFFDEDEE1 else 0xFF85878E) }
+        for (hour in 1..10) box(120, 134 + hour * 60, 1200, 1, 0xFFE4E4E7)
         // The second monitor shows a page of text.
-        box(1440, 0, 1440, 900, 0xFF2B396C); box(1440, 0, 1440, 26, 0xFFE8EDFB); box(1800, 70, 720, 830, 0xFFFBFCFF); for (line in 0..17) box(1870, 130 + line * 40, if (line % 5 == 4) 300 else 580, 12, if (line == 0) 0xFF202D8F else 0xFFA3B0D5)
+        box(1440, 0, 1440, 900, 0xFF2A2B2F); box(1440, 0, 1440, 26, 0xFFEFEFF1); box(1800, 70, 720, 830, 0xFFFCFCFC); for (line in 0..17) box(1870, 130 + line * 40, if (line % 5 == 4) 300 else 580, 12, if (line == 0) 0xFF0A0A0B else 0xFFB4B5BA)
         connected(); events.resized(picture); var typed = 0
         events.monitors(listOf(Monitor(0, 0, 1440, 900, true), Monitor(1440, 0, 1440, 900, false)))
         while (true) when (val i = inputs.take()) {
-            is DeskInput.Pointer -> if (i.buttons != 0) { box(i.x - 6, i.y - 6, 12, 12, if (i.buttons == 1) 0xFF202D8F else 0xFF4E6099); val x = maxOf(0, i.x - 6); val y = maxOf(0, i.y - 6); events.changed(listOf(intArrayOf(x, y, minOf(12, 2880 - x), minOf(12, 900 - y)))) }
-            is DeskInput.Key -> if (i.down && i.key is DeskKey.Char) { box(140 + typed % 100 * 11, 750, 8, 14, 0xFF202D8F); events.changed(listOf(intArrayOf(140 + typed++ % 100 * 11, 750, 8, 14))) }
+            is DeskInput.Pointer -> if (i.buttons != 0) { box(i.x - 6, i.y - 6, 12, 12, if (i.buttons == 1) 0xFF0A0A0B else 0xFF55575E); val x = maxOf(0, i.x - 6); val y = maxOf(0, i.y - 6); events.changed(listOf(intArrayOf(x, y, minOf(12, 2880 - x), minOf(12, 900 - y)))) }
+            is DeskInput.Key -> if (i.down && i.key is DeskKey.Char) { box(140 + typed % 100 * 11, 750, 8, 14, 0xFF0A0A0B); events.changed(listOf(intArrayOf(140 + typed++ % 100 * 11, 750, 8, 14))) }
             is DeskInput.Clipboard -> events.clipboard(i.text)
             else -> {}
         }
