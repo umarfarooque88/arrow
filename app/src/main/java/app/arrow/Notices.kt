@@ -92,8 +92,8 @@ class Lookout : JobService() {
     private suspend fun look() {
         val memory = Notices.memory(this); val now = System.currentTimeMillis()
         if (now - memory.getLong("asked", 0) > 20 * 3_600_000L) {
-            Updates.find(this)?.let { if (memory.getString("told", null) != it.version) { Notices.show(this, Notice.UPDATE, "", "Arrow ${it.version} is ready", "Open Arrow to install it."); memory.edit().putString("told", it.version).apply() } }
-            memory.edit().putLong("asked", now).apply()
+            try { Updates.find(this)?.let { if (memory.getString("told", null) != it.version) { Notices.show(this, Notice.UPDATE, "", "Arrow ${it.version} is ready", "Open Arrow to install it."); memory.edit().putString("told", it.version).apply() } }
+                memory.edit().putLong("asked", now).apply() } catch (_: IOException) {} // Next time, then.
         }
         // Without Tailscale every computer seems to be off, and that would be wrong.
         val network = getSystemService(ConnectivityManager::class.java)

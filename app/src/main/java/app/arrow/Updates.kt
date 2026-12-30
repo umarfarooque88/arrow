@@ -11,6 +11,9 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** Where an update stands. */
+sealed interface Updating { data class Loading(val part: Float) : Updating; data class Ready(val file: File) : Updating; data class Failed(val why: String) : Updating }
+
 class Release(val version: String, val notes: String, val url: String, val size: Long)
 
 /**
@@ -42,12 +45,11 @@ object Updates {
         connectTimeout = 10_000; readTimeout = 20_000; setRequestProperty("User-Agent", "Arrow")
         if (responseCode != 200) { disconnect(); throw IOException("GitHub answered $responseCode") }
     }
-    /** `null` when this is the newest, or when GitHub can't be asked now. */
+    /** `null` when this is the newest. Throws when GitHub can't be asked now. */
     suspend fun find(context: Context): Release? = withContext(Dispatchers.IO) {
-        try {
-            val web = open("https://api.github.com/repos/$REPO/releases/latest")
-            try { read(web.inputStream.readNBytesCompat(1 shl 20).decodeToString())?.takeIf { isNewer(it.version, mine(context)) } } finally { web.disconnect() }
-        } catch (_: IOException) { null } catch (_: IllegalArgumentException) { null }
+        val web = open("https://api.github.com/repos/$REPO/releases/latest")
+        try { read(web.inputStream.readNBytesCompat(1 shl 20).decodeToString())?.takeIf { isNewer(it.version, mine(context)) } }
+        catch (e: IllegalArgumentException) { throw IOException("GitHub answered something unreadable", e) } finally { web.disconnect() }
     }
     suspend fun download(context: Context, release: Release, progress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
         val file = File(context.cacheDir, "update").apply { mkdirs() }.resolve("arrow.apk"); val web = open(release.url)

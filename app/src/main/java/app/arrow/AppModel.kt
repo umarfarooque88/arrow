@@ -50,6 +50,7 @@ sealed interface Route {
     data class Look(val id: String) : Route
     data class Edit(val id: String) : Route
     data object Licenses : Route
+    data object Update : Route
     data class License(val name: String, val file: String) : Route
 }
 
@@ -238,25 +239,34 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var release by mutableStateOf<Release?>(null); private set
     /** The question is open. "Later" closes it until Arrow starts anew; the link on Home stays. */
     var offers by mutableStateOf(false)
-    /** From 0 to 1 while it downloads. */
-    var updating by mutableStateOf<Float?>(null); private set
-    private var looked = 0L
+    var updating by mutableStateOf<Updating?>(null); private set
+    private var updateJob: kotlinx.coroutines.Job? = null; private var looked = 0L; private var allowing = false
     fun lookForUpdate() {
+        // Back from Android's settings, with the answer.
+        if (allowing) { allowing = false; if (mayInstall()) install() }
         val now = android.os.SystemClock.elapsedRealtime(); if (demo || (looked != 0L && now - looked < 3_600_000)) return
-        looked = now; viewModelScope.launch { Updates.find(getApplication())?.let { if (it.version != release?.version) { release = it; offers = true } } }
+        looked = now; viewModelScope.launch { try { Updates.find(getApplication())?.let { if (it.version != release?.version) { stopUpdate(); release = it; offers = true } } } catch (_: java.io.IOException) { looked = 0 } }
     }
-    /** Android shows its own question before it replaces the app. */
+    /** Opens the page that shows it, and downloads unless that is done or under way. */
     fun update() {
-        val new = release ?: return; offers = false; if (updating != null) return
-        updating = 0f; problem = null
-        viewModelScope.launch {
-            try {
-                val app = getApplication<Application>(); val file = Notices.working(app) { Updates.download(app, new) { updating = it } }
-                val uri = androidx.core.content.FileProvider.getUriForFile(app, "app.arrow.files", file)
-                (activity.get() ?: return@launch).startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION))
-            } catch (e: CancellationException) { throw e } catch (_: java.io.IOException) { problem = "The update didn’t download. Check the internet connection and try again."
-            } catch (_: android.content.ActivityNotFoundException) { problem = "This phone doesn’t let Arrow install updates." } finally { updating = null }
+        val new = release ?: return; offers = false; if (stack.last() != Route.Update) go(Route.Update)
+        if (updating is Updating.Loading || (updating as? Updating.Ready)?.file?.exists() == true) return
+        updating = Updating.Loading(0f); val app = getApplication<Application>()
+        updateJob = viewModelScope.launch {
+            try { updating = Updating.Ready(Notices.working(app) { Updates.download(app, new) { updating = Updating.Loading(it) } }); if (stack.last() == Route.Update && Notices.visible && mayInstall()) install()
+            } catch (e: CancellationException) { throw e } catch (_: java.io.IOException) { updating = Updating.Failed("The download stopped. Check the internet connection and try again.") }
         }
+    }
+    fun stopUpdate() { updateJob?.cancel(); updating = null }
+    fun mayInstall() = getApplication<Application>().packageManager.canRequestPackageInstalls()
+    /** Android shows its own question before it replaces the app. The first time it also wants Arrow allowed in its settings. */
+    fun install() {
+        val file = (updating as? Updating.Ready)?.file ?: return; val app = getApplication<Application>(); val on = activity.get() ?: return
+        try {
+            if (!mayInstall()) { allowing = true; on.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + app.packageName))); return }
+            val uri = androidx.core.content.FileProvider.getUriForFile(app, app.packageName + ".files", file)
+            on.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        } catch (_: android.content.ActivityNotFoundException) { updating = Updating.Failed("This phone doesn’t let Arrow install updates.") }
     }
 
     // Pairing

@@ -18,11 +18,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
@@ -40,7 +42,7 @@ import app.arrow.R
 
 class Colors(val ground: Color, val level: Color, val line: Color, val edge: Color, val soft: Color, val ink: Color, val onInk: Color)
 private val Light = Colors(Color(0xFFFBFCFF), Color(0xFFCFDAFA), Color(0xFFDDE3F2), Color(0xFF7789C3), Color(0xFF4E6099), Color(0xFF202D8F), Color(0xFFFBFCFF))
-private val Dark = Colors(Color(0xFF0B1127), Color(0xFF2B396C), Color(0xFF252F4C), Color(0xFF6172A7), Color(0xFFA3B0D5), Color(0xFFD3DDF9), Color(0xFF0F1735))
+private val Dark = Colors(Color(0xFF0A0A0B), Color(0xFF2A2B2F), Color(0xFF1F2023), Color(0xFF6B6E76), Color(0xFFA3A6AE), Color(0xFFECEDF0), Color(0xFF0A0A0B))
 private val LocalColors = staticCompositionLocalOf { Light }
 val colors: Colors @Composable @ReadOnlyComposable get() = LocalColors.current
 
@@ -178,6 +180,18 @@ val Curve = RoundedCornerShape(8.dp)
     Canvas(Modifier.fillMaxWidth().height(4.dp)) {
         val r = CornerRadius(size.height); drawRoundRect(c.line, cornerRadius = r)
         drawRoundRect(c.ink, Offset(size.width * .68f * at, 0f), Size(size.width * .32f, size.height), r)
+    }
+}
+
+/** Arrow's mark, drawn as far up as [part] of something is done. */
+@Composable fun FillingMark(part: Float, modifier: Modifier = Modifier) {
+    val path = "M0 0" + MARK.substringAfter("M5 3"); val box = Size(14.5f, 16.5f); val stroke = 6.dp // Without the space around it.
+    Box(modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo(part, 0f..1f) }.padding(stroke / 2)) {
+        Line(path, box, 96.dp, stroke, colors.level)
+        Box(Modifier.drawWithContent {
+            val edge = stroke.toPx(); val high = size.height + 2 * edge
+            clipRect(-edge, size.height + edge - high * part, size.width + edge, size.height + edge) { this@drawWithContent.drawContent() }
+        }) { Line(path, box, 96.dp, stroke, colors.ink) }
     }
 }
 

@@ -5,7 +5,7 @@ plugins {
 }
 
 // A release is tagged v and this number. -ParrowVersion=0.1.9 builds an older one, for trying out the update.
-val version = providers.gradleProperty("arrowVersion").getOrElse("0.2.0")
+val version = providers.gradleProperty("arrowVersion").getOrElse("0.2.1")
 
 android {
     namespace = "app.arrow"
@@ -22,6 +22,7 @@ android {
     val releaseKey = File(System.getProperty("user.home"), "arrow-signing/arrow.keystore")
     if (releaseKey.exists()) signingConfigs.create("arrow") { storeFile = releaseKey; storePassword = "android"; keyAlias = "androiddebugkey"; keyPassword = "android" }
     buildTypes {
+        debug { applicationIdSuffix = ".debug" } // Lives next to the released app.
         release {
             val quick = providers.gradleProperty("quick").isPresent // -Pquick skips the slow shrinking, for trying things out.
             isMinifyEnabled = !quick

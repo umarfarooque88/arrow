@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
                             is Route.Look -> model.find(route.id)?.let { LookPage(model, it) }
                             is Route.Edit -> model.find(route.id)?.let { EditComputerPage(model, it) }
                             Route.Licenses -> LicensesPage(model)
+                            Route.Update -> UpdatePage(model)
                             is Route.License -> LicensePage(model, route)
                         }
                     }

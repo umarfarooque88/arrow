@@ -294,7 +294,7 @@ class FilesModel(private val app: Application, private val scope: CoroutineScope
     /** Downloads a copy that another app may read, and hands it over. */
     fun share(file: RemoteFile, open: (Uri) -> Unit) {
         val transfer = Transfer(localName(file.name), false).apply { total = file.size }
-        begin(listOf(transfer)) { attempt(transfer) { val copy = copy(file, "shared") { transfer.done = it }; open(FileProvider.getUriForFile(app, "app.arrow.files", copy)) } }
+        begin(listOf(transfer)) { attempt(transfer) { val copy = copy(file, "shared") { transfer.done = it }; open(FileProvider.getUriForFile(app, app.packageName + ".files", copy)) } }
     }
     suspend fun copy(file: RemoteFile, place: String, progress: (Long) -> Unit = {}): File {
         val target = File(app.cacheDir, place).apply { mkdirs() }.resolve(localName(file.name))

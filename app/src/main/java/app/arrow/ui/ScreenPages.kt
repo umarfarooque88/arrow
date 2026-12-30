@@ -218,7 +218,7 @@ private fun Modifier.desk(session: ScreenSession, view: Viewport, shortcuts: Des
 
 @Composable private fun DeskPicture(session: ScreenSession, view: Viewport, showsPointer: Boolean, modifier: Modifier) {
     val paint = remember { Paint().apply { isFilterBitmap = true; isAntiAlias = false } }; val place = remember { android.graphics.Rect() }; val c = colors
-    Box(modifier.clipToBounds().background(c.level).onSizeChanged { view.box = it.toSize() }.semantics { contentDescription = "The screen of ${session.computer.name}" }) {
+    Box(modifier.clipToBounds().background(c.ground).onSizeChanged { view.box = it.toSize() }.semantics { contentDescription = "The screen of ${session.computer.name}" }) {
     Canvas(Modifier.fillMaxSize()) {
         session.frame.intValue
         if (session.picture == null) return@Canvas; val k = view.scale(); val at = view.spot(Offset.Zero)

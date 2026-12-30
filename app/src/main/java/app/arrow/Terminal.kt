@@ -211,5 +211,5 @@ class OutputFilter {
 object Palette {
     private fun of(vararg hex: String) = IntArray(16) { parseColor("#" + hex[it]) }
     val light = of("202d8f", "a8324a", "2b6b45", "7d5a10", "2f49c4", "7a3a96", "1f6a80", "4e6099", "4e6099", "c23b56", "2f7a4e", "8f6714", "3d5ae0", "9046b0", "247c95", "0b1127")
-    val dark = of("252f4c", "f08fa0", "8fd3a5", "e3c27a", "93a9f5", "d0a2e8", "86cde0", "d3ddf9", "6172a7", "ffb0bd", "abe6bd", "f2d89c", "b3c3ff", "e2bff5", "a6e2f0", "fbfcff")
+    val dark = of("2a2b2f", "f08fa0", "8fd3a5", "e3c27a", "93a9f5", "d0a2e8", "86cde0", "ecedf0", "7c7f87", "ffb0bd", "abe6bd", "f2d89c", "b3c3ff", "e2bff5", "a6e2f0", "ffffff")
 }

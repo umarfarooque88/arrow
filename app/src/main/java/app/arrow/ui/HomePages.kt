@@ -83,16 +83,41 @@ fun statusWords(status: Status?): String = when (status) {
     }
 }
 
-/** The words come from the release on GitHub. */
-@Composable fun UpdateQuestion(model: AppModel, new: Release) = Ask("Arrow ${new.version} is ready", "It downloads ${size(new.size, 1000)}. Android asks you once more before it installs.", "Later", "Update",
-    { model.offers = false }, model::update, quote = new.notes.ifEmpty { null }, onClose = { model.offers = false })
+@Composable fun UpdateQuestion(model: AppModel, new: Release) = Ask("Arrow ${new.version} is ready", "The download is ${size(new.size, 1000)}. Your computers and settings stay as they are.", "Later", "Update",
+    { model.offers = false }, model::update, onClose = { model.offers = false })
 
 @Composable private fun UpdateNote(model: AppModel) {
-    val new = model.release ?: return; val part = model.updating
-    Column(Modifier.padding(top = 12.dp)) {
-        model.problem?.let { Alert(it, Modifier.padding(bottom = 8.dp)) }
-        if (part == null) Item("Update to Arrow ${new.version}", trailing = "arrow-right") { model.update() }
-        else Item("Downloading Arrow ${new.version}", "${(part * 100).toInt()}% of ${size(new.size, 1000)}")
+    val new = model.release ?: return; val at = model.updating
+    Item(if (at is Updating.Loading) "Downloading Arrow ${new.version}" else "Update to Arrow ${new.version}", when (at) { is Updating.Loading -> "${(at.part * 100).toInt()}%"; is Updating.Ready -> "Ready to install"; else -> null }, trailing = "arrow-right") { model.update() }
+}
+
+/** The mark fills from the bottom while the update comes in. */
+@Composable fun UpdatePage(model: AppModel) {
+    val new = model.release; val at = model.updating
+    if (new == null) { LaunchedEffect(Unit) { model.home() }; return }
+    val part = when (at) { is Updating.Loading -> at.part; is Updating.Ready -> 1f; else -> 0f }; val allowed = model.mayInstall()
+    Page("Computers", model::back, keys = {
+        when (at) {
+            is Updating.Loading -> Key("Stop", { model.stopUpdate(); model.back() }, Modifier.fillMaxWidth())
+            is Updating.Ready -> Key(if (allowed) "Install" else "Allow and install", model::install, Modifier.fillMaxWidth(), filled = true)
+            else -> Key("Try again", model::update, Modifier.fillMaxWidth(), filled = true)
+        }
+    }) {
+        FillingMark(part, Modifier.padding(start = 20.dp, top = 28.dp, bottom = 12.dp))
+        Column(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(4.dp)) {
+            Words(when (at) { is Updating.Loading -> "${(part * 100).toInt()}%"; is Updating.Ready -> "Ready to install"; else -> "Not downloaded" }, Type.nameXl)
+            Words(when (at) {
+                is Updating.Loading -> "Downloading Arrow ${new.version}, ${size((new.size * part).toLong(), 1000)} of ${size(new.size, 1000)}"
+                is Updating.Ready -> if (allowed) "Android asks you once more. Then Arrow closes, and you open it again." else "Android first wants to know that Arrow may install updates. Turn on the switch for Arrow, then come back."
+                is Updating.Failed -> at.why
+                null -> "The download was stopped."
+            }, Type.body, color = colors.soft)
+        }
+        val news = new.notes.lines().map { it.trim().removePrefix("- ").removePrefix("* ") }.filter { it.isNotEmpty() }
+        if (news.isNotEmpty()) Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 32.dp)) {
+            Words("New in ${new.version}", Type.title, Modifier.padding(bottom = 10.dp))
+            news.forEach { Rule(); Words(it, Type.body, Modifier.padding(vertical = 12.dp)) }
+        }
     }
 }
 

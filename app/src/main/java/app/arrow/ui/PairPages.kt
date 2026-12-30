@@ -41,11 +41,11 @@ import java.util.concurrent.Executors
         Key("Send the setup file to a computer", { sending = true }, Modifier.fillMaxWidth())
         Key("Type an address instead", { model.go(Route.Address()) }, Modifier.fillMaxWidth())
     }) {
-        Box(Modifier.padding(20.dp, 4.dp).fillMaxWidth().height(300.dp).clip(Curve).background(Color(0xFF0B1127)).border(1.dp, colors.edge, Curve), Alignment.Center) {
+        Box(Modifier.padding(20.dp, 4.dp).fillMaxWidth().height(300.dp).clip(Curve).background(Color(0xFF0A0A0B)).border(1.dp, colors.edge, Curve), Alignment.Center) {
             if (allowed) Camera { text ->
                 try { model.scanned(parsePairingCode(text)); true } catch (e: PairingCodeError) { model.problem = e.message; false }
             } else Key("Open the camera", { ask.launch(Manifest.permission.CAMERA) }, Modifier.background(colors.ground, Curve))
-            Line("M2 34V10a8 8 0 0 1 8-8h24M166 2h24a8 8 0 0 1 8 8v24M198 166v24a8 8 0 0 1-8 8h-24M34 198H10a8 8 0 0 1-8-8v-24", Size(200f, 200f), 220.dp, 2.5.dp, Color(0xFFD3DDF9))
+            Line("M2 34V10a8 8 0 0 1 8-8h24M166 2h24a8 8 0 0 1 8 8v24M198 166v24a8 8 0 0 1-8 8h-24M34 198H10a8 8 0 0 1-8-8v-24", Size(200f, 200f), 220.dp, 2.5.dp, Color(0xFFECEDF0))
         }
         Problem(model)
         Head("Point at the code on the other computer")
@@ -64,7 +64,7 @@ private fun android.content.Context.shareSetup(name: String) {
     val file = java.io.File(cacheDir, "shared").apply { mkdirs() }.resolve(name)
     // With this phone's public key in it, a Windows computer needs no password to pair.
     file.writeText(assets.open(name).use { it.readBytes().decodeToString() }.let { if (name.endsWith(".ps1")) withPhoneKey(it, authorizedKeyLine(DeviceKey.pair().public, KEY_LABEL)) else it })
-    val uri = androidx.core.content.FileProvider.getUriForFile(this, "app.arrow.files", file)
+    val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", file)
     startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/octet-stream")
         .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
 }

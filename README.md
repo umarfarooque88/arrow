@@ -83,7 +83,7 @@ You need JDK 17 and the Android SDK.
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
-Add `-Pquick` to skip shrinking. Your own build has your own key, so it can't replace the released app: remove that one first.
+Add `-Pquick` to skip shrinking. A debug build installs next to the released app. Your own release build has another key, so remove the released app first.
 
 Making a release is described in [docs/releasing.md](docs/releasing.md), the QR code in [docs/pairing-code.md](docs/pairing-code.md).
 
