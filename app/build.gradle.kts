@@ -5,7 +5,7 @@ plugins {
 }
 
 // A release is tagged v and this number. -ParrowVersion=0.1.9 builds an older one, for trying out the update.
-val version = providers.gradleProperty("arrowVersion").getOrElse("0.2.2")
+val version = providers.gradleProperty("arrowVersion").getOrElse("0.2.3")
 
 android {
     namespace = "app.arrow"

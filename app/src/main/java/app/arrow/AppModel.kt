@@ -246,22 +246,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (allowing) { allowing = false; if (mayInstall()) install() }
         // GitHub answers each address 60 times an hour, and phones on one Wi-Fi share theirs.
         val now = android.os.SystemClock.elapsedRealtime(); if (demo || (looked != 0L && now - looked < 5 * 60_000)) return
-        checkForUpdate(false)
+        looked = now; viewModelScope.launch { try { Updates.find(getApplication())?.let { if (it.version != release?.version) { stopUpdate(); release = it; offers = true } } } catch (_: java.io.IOException) { looked = 0 } }
     }
-    /** What the line on Home says after the owner asked. */
-    var updateNote by mutableStateOf<String?>(null); private set
-    fun checkForUpdate(asked: Boolean = true) {
-        looked = android.os.SystemClock.elapsedRealtime(); updateNote = if (asked) "Checking" else null
-        viewModelScope.launch {
-            val note = try {
-                val new = Updates.find(getApplication())
-                if (new != null && (asked || new.version != release?.version)) { if (new.version != release?.version) { stopUpdate(); release = new }; offers = true }
-                if (new == null) "This is the newest version" else null
-            } catch (_: java.io.IOException) { looked = 0; "Couldn’t ask GitHub. Check the internet connection." }
-            if (asked) updateNote = note
-        }
-    }
-    val version = Updates.mine(app)
     /** Opens the page that shows it, and downloads unless that is done or under way. */
     fun update() {
         val new = release ?: return; offers = false; if (stack.last() != Route.Update) go(Route.Update)

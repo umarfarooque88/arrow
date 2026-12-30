@@ -1,7 +1,7 @@
 # Making a release
 
 1. Raise the version at the top of `app/build.gradle.kts`.
-2. Commit and push, and wait until the tests pass on GitHub.
+2. Commit and push. Nothing runs on GitHub: the script below runs the tests on your own computer.
 3. Write what changed, in a few plain lines, in a file. Arrow shows it when it offers the update.
 4. Run `bash release.sh notes.txt`.
 

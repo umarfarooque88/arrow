@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
         model.activity = WeakReference(this)
         if (state == null && intent.getBooleanExtra("demo", false)) model.showDemo(true)
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) { model.start().join(); while (true) { delay(30_000); if (!model.locked) model.refresh().join() } }
+            repeatOnLifecycle(Lifecycle.State.STARTED) { model.start().join(); while (true) { delay(30_000); model.lookForUpdate(); if (!model.locked) model.refresh().join() } }
         }
         setContent {
             ArrowTheme {
