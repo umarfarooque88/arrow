@@ -56,8 +56,6 @@ class Live(private val tunnel: Tunnel, val video: Boolean) {
     fun run(shown: (Int) -> Unit) {
         val input = DataInputStream(BufferedInputStream(tunnel.input, 256 shl 10))
         val speaker = Thread({ speak() }, "live-sound").apply { isDaemon = true; start() }
-        // The program on Windows stops by itself when it hears nothing for 15 seconds.
-        val sign = if (video) null else Thread({ try { while (true) { write(byteArrayOf(0)); Thread.sleep(4_000) } } catch (_: InterruptedException) {} catch (_: IOException) {} }, "live-sign").apply { isDaemon = true; start() }
         try { while (true) {
             val (kind, body) = LiveWire.read(input)
             when (kind) {
@@ -66,7 +64,7 @@ class Live(private val tunnel: Tunnel, val video: Boolean) {
                 LiveWire.SOUND -> if (!muted) { if (sounds.size > 10) sounds.clear(); sounds.add(body) }
                 LiveWire.PROBLEM -> throw ScreenProblem(String(body.copyOf(minOf(body.size, 300))))
             }
-        } } finally { speaker.interrupt(); sign?.interrupt(); showOn(null) }
+        } } finally { speaker.interrupt(); showOn(null) }
     }
 
     private fun decode(p: LivePicture, shown: (Int) -> Unit) { synchronized(lock) {

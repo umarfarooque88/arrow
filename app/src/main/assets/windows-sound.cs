@@ -1,7 +1,6 @@
 // Sends what this computer plays to Arrow, as 16-bit stereo at 48 kHz. Arrow sends this text over SSH each time a screen
 // opens. It is compiled in memory and leaves nothing on the disk.
 using System;
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 
@@ -43,18 +42,20 @@ public static class ArrowSound {
         string id; Check(device.GetId(out id)); return id;
     }
 
-    // At once, without waiting for anything that still runs.
-    static void End() { System.Diagnostics.Process.GetCurrentProcess().Kill(); }
+    [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int which);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool WriteFile(IntPtr file, byte[] data, uint length, out uint written, IntPtr overlapped);
 
-    static void Send(Stream to, byte kind, byte[] body, int length) {
+    static void Send(byte kind, byte[] body, int length) {
         byte[] all = new byte[5 + length];
         all[0] = kind; all[1] = (byte)(length >> 24); all[2] = (byte)(length >> 16); all[3] = (byte)(length >> 8); all[4] = (byte)length;
         Buffer.BlockCopy(body, 0, all, 5, length);
-        try { to.Write(all, 0, all.Length); to.Flush(); } catch (IOException) { End(); }
+        // The phone is gone when this fails. .NET's own console stream hides exactly that, and this would run forever.
+        uint written;
+        if (!WriteFile(GetStdHandle(-11), all, (uint)all.Length, out written, IntPtr.Zero) || written != all.Length) System.Diagnostics.Process.GetCurrentProcess().Kill();
     }
 
     // Until the speakers change or go away.
-    static void Listen(Stream to) {
+    static void Listen() {
         IDevice device; string id = Default(out device); object made;
         Guid client = typeof(IClient).GUID, capture = typeof(ICapture).GUID;
         Check(device.Activate(ref client, 23, IntPtr.Zero, out made)); IClient audio = (IClient)made;
@@ -69,29 +70,22 @@ public static class ArrowSound {
                 uint frames; Check(from.GetNextPacketSize(out frames));
                 if (frames == 0) {
                     Thread.Sleep(3);
-                    if (Environment.TickCount - looked > 1000) { looked = Environment.TickCount; IDevice now; if (Default(out now) != id) return; }
+                    if (Environment.TickCount - looked > 1000) { looked = Environment.TickCount; Send(0, new byte[0], 0); IDevice now; if (Default(out now) != id) return; }
                     continue;
                 }
                 IntPtr data; uint flags; long at, clock; Check(from.GetBuffer(out data, out frames, out flags, out at, out clock));
                 int length = (int)frames * 4; byte[] body = new byte[length]; bool silent = (flags & 2) != 0;
                 if (!silent) Marshal.Copy(data, body, 0, length);
                 Check(from.ReleaseBuffer(frames));
-                // Silence costs nothing to leave out.
+                // Silence is left out. Then an empty message each second finds out whether the phone is still there.
                 if (!silent) { int i = 0; while (i < length && body[i] == 0) i++; silent = i == length; }
-                if (!silent) Send(to, 2, body, length);
+                if (!silent) Send(2, body, length);
             }
         } finally { audio.Stop(); }
     }
 
     public static void Run() {
-        // The phone says every few seconds that it is still there. Windows' SSH server doesn't always tell when it is gone.
-        int heard = Environment.TickCount;
-        Thread listener = new Thread(delegate() { Stream s = Console.OpenStandardInput(); byte[] b = new byte[256]; try { while (s.Read(b, 0, 256) > 0) heard = Environment.TickCount; } catch (IOException) { } End(); });
-        listener.IsBackground = true; listener.Start();
-        Thread watch = new Thread(delegate() { while (Environment.TickCount - heard < 15000) Thread.Sleep(1000); End(); });
-        watch.IsBackground = true; watch.Start();
-        Stream to = Console.OpenStandardOutput();
         // No speakers right now, or they were unplugged: look again until there are some.
-        while (true) { try { Listen(to); } catch (COMException) { Thread.Sleep(1000); } }
+        while (true) { try { Listen(); } catch (COMException) { Send(0, new byte[0], 0); Thread.Sleep(1000); } }
     }
 }
