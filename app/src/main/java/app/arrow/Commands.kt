@@ -4,9 +4,10 @@ import java.util.Base64
 
 /** A script for the computer's own shell. [input] goes to its standard input. */
 class Script(val platform: Platform, val text: String, val input: ByteArray? = null, val seconds: Int = 30) {
+    // Without "InputFormat None" PowerShell reads the input too, and takes parts of it away from the script.
     /** What SSH sends. Every login shell passes these through unchanged. */
     val line: String get() = when (platform) {
-        Platform.WINDOWS -> "powershell.exe -NoProfile -NonInteractive -EncodedCommand " + Base64.getEncoder().encodeToString(
+        Platform.WINDOWS -> "powershell.exe -NoProfile -NonInteractive -InputFormat None -EncodedCommand " + Base64.getEncoder().encodeToString(
             ("\$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=New-Object Text.UTF8Encoding \$false\n" + text)
                 .toByteArray(Charsets.UTF_16LE))
         else -> "/bin/sh -c " + shQuote(UNIX_PRELUDE + text)

@@ -43,11 +43,14 @@ public static class ArrowSound {
         string id; Check(device.GetId(out id)); return id;
     }
 
+    // At once, without waiting for anything that still runs.
+    static void End() { System.Diagnostics.Process.GetCurrentProcess().Kill(); }
+
     static void Send(Stream to, byte kind, byte[] body, int length) {
         byte[] all = new byte[5 + length];
         all[0] = kind; all[1] = (byte)(length >> 24); all[2] = (byte)(length >> 16); all[3] = (byte)(length >> 8); all[4] = (byte)length;
         Buffer.BlockCopy(body, 0, all, 5, length);
-        try { to.Write(all, 0, all.Length); to.Flush(); } catch (IOException) { Environment.Exit(0); }
+        try { to.Write(all, 0, all.Length); to.Flush(); } catch (IOException) { End(); }
     }
 
     // Until the speakers change or go away.
@@ -81,9 +84,12 @@ public static class ArrowSound {
     }
 
     public static void Run() {
-        // The phone hangs up by closing this end.
-        Thread end = new Thread(delegate() { Stream s = Console.OpenStandardInput(); byte[] b = new byte[256]; try { while (s.Read(b, 0, 256) > 0) { } } catch (IOException) { } Environment.Exit(0); });
-        end.IsBackground = true; end.Start();
+        // The phone says every few seconds that it is still there. Windows' SSH server doesn't always tell when it is gone.
+        int heard = Environment.TickCount;
+        Thread listener = new Thread(delegate() { Stream s = Console.OpenStandardInput(); byte[] b = new byte[256]; try { while (s.Read(b, 0, 256) > 0) heard = Environment.TickCount; } catch (IOException) { } End(); });
+        listener.IsBackground = true; listener.Start();
+        Thread watch = new Thread(delegate() { while (Environment.TickCount - heard < 15000) Thread.Sleep(1000); End(); });
+        watch.IsBackground = true; watch.Start();
         Stream to = Console.OpenStandardOutput();
         // No speakers right now, or they were unplugged: look again until there are some.
         while (true) { try { Listen(to); } catch (COMException) { Thread.Sleep(1000); } }
